@@ -1,2 +1,1 @@
-# cloudflarepagesmirror
-Automation to mirror GitHub repositories at https://ivaniscoding.pages.dev/
+Look at https://ivaniscoding.pages.dev/ for the end result!

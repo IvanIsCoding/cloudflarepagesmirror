@@ -1,0 +1,87 @@
+name: Mirror repositories
+# After reviewing and committing on main, publish and dispatch manually.
+# git push origin main
+# repo=IvanIsCoding/cloudflarepagesmirror
+# gh secret set CLOUDFLARE_API_TOKEN --repo "$repo"
+# gh variable set CLOUDFLARE_ACCOUNT_ID --repo "$repo" --body '<account-id>'
+# gh workflow run mirror.yml --repo "$repo" --ref main
+# gh run list --repo "$repo" --workflow mirror.yml
+# gh run watch <run-id> --repo "$repo"
+#
+# Scope the token to the owning account with Cloudflare Pages Edit (Pages Write).
+# Use branch protection to restrict changes to trusted main-branch code.
+on:
+  workflow_dispatch:
+    inputs:
+      cleanup:
+        description: Delete older deployments after verifying production
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.25'
+          cache: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      # Local builds require Git, curl, Go 1.25+ and Python 3.9+. Run the pinned
+      # go install command below, then export PATH="$(go env GOPATH)/bin:$PATH".
+      # From the checkout run uv run --no-project build.py or python3 build.py.
+      - name: Install pgit
+        run: |
+          go install github.com/picosh/pgit@a95304034fee624c0fb647964e4ccd1462a70fb7
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # repos.json orders the homepage and all nine pgit browsers. The build fetches
+      # fresh heads and tags from GitHub over HTTPS into a temporary directory,
+      # excludes rustworkx gh-pages, and discovers each default branch. pgit renders
+      # up to 200 commits per browser using the light GitHub theme. Pages serves
+      # full Git history for rustworkx and celq. Other clone links point to GitHub.
+      #
+      # Oversized browser files receive placeholders at their original URLs. A Git
+      # asset over 25 MiB or a site over 20,000 files fails validation. The build
+      # tests both Git exports over local HTTP before replacing the ignored public/.
+      - name: Build and verify locally
+        run: python3 build.py
+      - name: Deploy to existing Pages project
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deployment.jsonl
+        run: npx --yes wrangler@4.177.0 pages deploy public --project-name=ivaniscoding --branch=main --commit-hash="$GITHUB_SHA"
+      # To repeat this check locally, use the public/ from the matching Direct Upload.
+      # The command compares production responses and exercises ordinary Git clients.
+      - name: Verify production
+        run: python3 build.py --live-smoke
+      # The default dispatch lists candidates. On a subsequent run, select cleanup
+      # or pass -f cleanup=true to delete older deployments, including previews.
+      # Cleanup matches the Wrangler receipt to the active production deployment
+      # and rechecks its ID before each deletion. Deleted URLs and rollback history
+      # are lost. If an in-progress clone requests old packs during an update,
+      # retry against the current deployment. Smoke or cleanup failures leave the
+      # uploaded site in place.
+      - name: Review or delete older deployments
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DELETE_OLD: ${{ inputs.cleanup }}
+        run: |
+          args=()
+          if [[ "$DELETE_OLD" == true ]]; then args+=(--delete); fi
+          python3 cleanup.py "$RUNNER_TEMP/deployment.jsonl" "${args[@]}"

@@ -1,0 +1,47 @@
+[
+  {
+    "source": "Qiskit/rustworkx",
+    "description": "A high-performance graph library for Python, written in Rust.",
+    "transport": true
+  },
+  {
+    "source": "IvanIsCoding/celq",
+    "description": "Command-line tool for the Common Expression Language.",
+    "transport": true
+  },
+  {
+    "source": "IvanIsCoding/ResuLLMe",
+    "description": "LLM-powered r\u00e9sum\u00e9 generation.",
+    "transport": false
+  },
+  {
+    "source": "IvanIsCoding/zig-wasm-bootstrap",
+    "description": "Debian Zig Team \u2014 WebAssembly bootstrap for Zig.",
+    "transport": false
+  },
+  {
+    "source": "IvanIsCoding/GNN-for-Combinatorial-Optimization",
+    "description": "Graph neural networks for combinatorial optimization.",
+    "transport": false
+  },
+  {
+    "source": "IvanIsCoding/Quantum",
+    "description": "Quantum computing projects and experiments.",
+    "transport": false
+  },
+  {
+    "source": "IvanIsCoding/CompetitiveProgramming",
+    "description": "Solutions to competitive programming problems.",
+    "transport": false
+  },
+  {
+    "source": "IvanIsCoding/serde_greppable",
+    "description": "",
+    "transport": false
+  },
+  {
+    "source": "IvanIsCoding/two_xml2json",
+    "description": "",
+    "transport": false
+  }
+]
