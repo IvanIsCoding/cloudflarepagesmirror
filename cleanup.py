@@ -17,7 +17,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def cleanup(receipt, delete):
-    records = [json.loads(line) for line in receipt.read_text().splitlines()]
+    records = [json.loads(line) for line in receipt.read_text().splitlines() if line.strip()]
     upload, = [row for row in records if row.get("type") == "pages-deploy-detailed"]
     if (upload["pages_project"], upload["environment"],
         upload["deployment_trigger"]["metadata"]["commit_hash"]) != (
